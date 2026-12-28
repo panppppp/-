@@ -29,7 +29,7 @@ class _BridgeHandler(socketserver.StreamRequestHandler):
         try:
             raw = self.rfile.readline(2_000_001)
             if not raw or len(raw) > 2_000_000:
-                self.wfile.write(b'{"ok":false,"error":"Invalid or oversized request"}\\n')
+                self.wfile.write(b'{"ok":false,"error":"Invalid or oversized request"}\n')
                 return
             request = json.loads(raw.decode("utf-8"))
             if not isinstance(request, dict):
@@ -40,11 +40,11 @@ class _BridgeHandler(socketserver.StreamRequestHandler):
                 response = {"ok": False, "error": "Blender main thread did not respond within 30 seconds"}
             else:
                 response = item["response"] or {"ok": False, "error": "No response"}
-            self.wfile.write((json.dumps(response, ensure_ascii=False) + "\\n").encode("utf-8"))
+            self.wfile.write((json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8"))
         except Exception as exc:
             response = {"ok": False, "error": str(exc)}
             try:
-                self.wfile.write((json.dumps(response, ensure_ascii=False) + "\\n").encode("utf-8"))
+                self.wfile.write((json.dumps(response, ensure_ascii=False) + "\n").encode("utf-8"))
             except Exception:
                 pass
 
