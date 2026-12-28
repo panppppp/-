@@ -34,16 +34,12 @@ class _BridgeHandler(socketserver.StreamRequestHandler):
             request = json.loads(raw.decode("utf-8"))
             if not isinstance(request, dict):
                 raise ValueError("Request must be a JSON object")
-            if request.get("op") == "status":
-                response = {"ok": True, "blender_version": bpy.app.version_string,
-                            "scene": bpy.context.scene.name}
+            item = {"request": request, "event": threading.Event(), "response": None}
+            _REQUESTS.put(item)
+            if not item["event"].wait(30):
+                response = {"ok": False, "error": "Blender main thread did not respond within 30 seconds"}
             else:
-                item = {"request": request, "event": threading.Event(), "response": None}
-                _REQUESTS.put(item)
-                if not item["event"].wait(30):
-                    response = {"ok": False, "error": "Blender main thread did not respond within 30 seconds"}
-                else:
-                    response = item["response"] or {"ok": False, "error": "No response"}
+                response = item["response"] or {"ok": False, "error": "No response"}
             self.wfile.write((json.dumps(response, ensure_ascii=False) + "\\n").encode("utf-8"))
         except Exception as exc:
             response = {"ok": False, "error": str(exc)}
@@ -69,6 +65,10 @@ def _vector3(value, label):
 
 def _execute(request):
     op = request.get("op")
+
+    if op == "status":
+        return {"ok": True, "blender_version": bpy.app.version_string,
+                "scene": bpy.context.scene.name}
 
     if op == "list_objects":
         objects = []
